@@ -278,14 +278,14 @@ def _build_emoji_map(packs) -> dict[int, list[str]]:
 
 async def _process_single_sticker(
     client: TelegramClient,
-    doc,
-    idx: int,
-    emojis: list[str],
+    sticker_info: tuple[int, object, list[str]],
     set_dir: Path,
-    config: RunConfig,
-    stats: ProgressStats,
+    run_ctx: tuple[RunConfig, ProgressStats],
 ) -> dict[str, object]:
     """Download one sticker + optional preview and return its metadata dict."""
+    idx, doc, emojis = sticker_info
+    config, stats = run_ctx
+
     ext = get_extension(doc.mime_type)
     if ext == ".tgs":
         stats.tgs_count += 1
@@ -338,7 +338,10 @@ async def process_set(
     for idx, doc in enumerate(full_set.documents, start=1):
         print_progress(sticker_set.title, (idx, total_docs), config, stats)
         meta = await _process_single_sticker(
-            client, doc, idx, emoji_map.get(doc.id, []), set_dir, config, stats
+            client,
+            (idx, doc, emoji_map.get(doc.id, [])),
+            set_dir,
+            (config, stats),
         )
         stickers_meta.append(meta)
 
