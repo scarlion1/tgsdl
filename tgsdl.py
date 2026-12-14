@@ -267,6 +267,48 @@ async def save_media_file(
         stats.already_existed += 1
 
 
+def _build_emoji_map(packs) -> dict[int, list[str]]:
+    """Map each sticker document ID to its associated emoticons."""
+    emoji_map: dict[int, list[str]] = {}
+    for pack in packs:
+        for doc_id in pack.documents:
+            emoji_map.setdefault(doc_id, []).append(pack.emoticon)
+    return emoji_map
+
+
+async def _process_single_sticker(
+    client: TelegramClient,
+    doc,
+    idx: int,
+    emojis: list[str],
+    set_dir: Path,
+    config: RunConfig,
+    stats: ProgressStats,
+) -> dict[str, object]:
+    """Download one sticker + optional preview and return its metadata dict."""
+    ext = get_extension(doc.mime_type)
+    if ext == ".tgs":
+        stats.tgs_count += 1
+
+    stats.count += 1
+    stats.total_bytes += doc.size
+
+    base_name = f"{idx:03d}_{''.join(emojis)}"
+    filename = f"{base_name}{ext}"
+
+    thumb = get_downloadable_thumb(doc) if ext != ".webp" else None
+    preview_filename = f"{base_name}_preview.webp" if thumb else None
+
+    if not config.dry_run:
+        await save_media_file(client, doc, set_dir / filename, stats)
+        if thumb and preview_filename:
+            await save_media_file(
+                client, doc, set_dir / preview_filename, stats, thumb=thumb
+            )
+
+    return extract_doc_metadata(doc, idx, (filename, preview_filename), emojis)
+
+
 async def process_set(
     client: TelegramClient,
     sticker_set,
@@ -285,42 +327,20 @@ async def process_set(
         ),
     )
 
-    emoji_map: dict[int, list[str]] = {}
-    for pack in full_set.packs:
-        for doc_id in pack.documents:
-            emoji_map.setdefault(doc_id, []).append(pack.emoticon)
-
+    emoji_map = _build_emoji_map(full_set.packs)
     set_dir = config.output_dir / sanitize_filename(
         f"{folder_prefix}{sticker_set.title} ({sticker_set.short_name})"
     )
+
     stickers_meta: list[dict[str, object]] = []
+    total_docs = len(full_set.documents)
 
     for idx, doc in enumerate(full_set.documents, start=1):
-        print_progress(sticker_set.title, (idx, len(full_set.documents)), config, stats)
-        ext = get_extension(doc.mime_type)
-        if ext == ".tgs":
-            stats.tgs_count += 1
-
-        stats.count += 1
-        stats.total_bytes += doc.size
-
-        emojis = emoji_map.get(doc.id, [])
-        base_name = f"{idx:03d}_{''.join(emojis)}"
-        filename = f"{base_name}{ext}"
-
-        thumb = get_downloadable_thumb(doc) if ext != ".webp" else None
-        preview_filename = f"{base_name}_preview.webp" if thumb else None
-
-        stickers_meta.append(
-            extract_doc_metadata(doc, idx, (filename, preview_filename), emojis)
+        print_progress(sticker_set.title, (idx, total_docs), config, stats)
+        meta = await _process_single_sticker(
+            client, doc, idx, emoji_map.get(doc.id, []), set_dir, config, stats
         )
-
-        if not config.dry_run:
-            await save_media_file(client, doc, set_dir / filename, stats)
-            if thumb and preview_filename:
-                await save_media_file(
-                    client, doc, set_dir / preview_filename, stats, thumb=thumb
-                )
+        stickers_meta.append(meta)
 
     if not config.dry_run:
         set_dir.mkdir(parents=True, exist_ok=True)
