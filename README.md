@@ -2,6 +2,23 @@
 
 A lightweight, security-conscious Python CLI tool that downloads all of your **active and archived Telegram sticker packs** (`.webp`, `.webm`, and `.tgs`) into organized local folders, saves structured `metadata.json` manifests, and builds an offline **gThumb `.catalog`** so you can browse tens of thousands of stickers in a single high-resolution grid.
 
+```shell
+💲 ./tgsdl.py --download
+Fetching list of active and archived packs...
+Found 188 active + 192 archived = 380 total packs.
+
+[▇▇▇▇░░░░░░░░░░░░░░░░░░░░]  18.9%  (72/380) | Maned Derp                 [57/120] |  134.0 MB (0.12 MB/s)Server closed the connection: 0 bytes read on a total of 8 expected bytes
+[▇▇▇▇▇▇▇▇▇▇░░░░░░░░░░░░░░]  43.4% (165/380) | Snow Leopard (round 2!)    [45/120] |  291.5 MB (0.13 MB/s)Server closed the connection: 0 bytes read on a total of 8 expected bytes
+[▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇░░░]  87.9% (334/380) | Raccoon - By Simkaye        [55/88] |  598.8 MB (0.13 MB/s)Server closed the connection: 0 bytes read on a total of 8 expected bytes
+[▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇] 100.0% (380/380) | Ferloos                     [23/23] |  668.2 MB (0.13 MB/s)s)
+
+--- DOWNLOAD COMPLETE (5573.6s) ---
+Total sticker sets: 380
+Total stickers: 19582 (including 321 animated .tgs) (675.23 MB / 0.66 GB)
+Newly downloaded: 20127 | Already on disk: 0
+Saved to: /home/scar/Pictures/Telegram_Stickers_Full
+```
+
 ## Why?
 
 Telegram Desktop locks its sticker drawer to a tiny fixed grid, making it painful to browse large collections of hundreds of packs. `tgsdl` lets you archive your entire collection locally—complete with associated emojis in filenames and static `.webp` previews for animated/video stickers—so you can scroll through them smoothly at up to 512×512 resolution in **gThumb** (or **qimgv**, **Loupe**, **XnView MP**) and drag-and-drop stickers straight into your chats.
